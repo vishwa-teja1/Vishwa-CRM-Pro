@@ -1,22 +1,37 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Vishwa CRM Pro API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: dashboard
+    description: Dashboard summaries
+  - name: leads
+    description: Lead management
+  - name: clients
+    description: Client management
+  - name: employees
+    description: Employee performance
+  - name: tasks
+    description: Task & workflow management
+  - name: notifications
+    description: Notifications
+  - name: analytics
+    description: Analytics & reports
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +39,622 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── AUTH ──────────────────────────────────────────────────────────────────
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ── DASHBOARD ─────────────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Dashboard KPI summary
+      responses:
+        "200":
+          description: Summary metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Recent activity feed
+      responses:
+        "200":
+          description: Activity items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/sales-trend:
+    get:
+      operationId: getSalesTrend
+      tags: [dashboard]
+      summary: Monthly sales trend data
+      responses:
+        "200":
+          description: Sales trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SalesTrendPoint"
+
+  # ── LEADS ─────────────────────────────────────────────────────────────────
+  /leads:
+    get:
+      operationId: getLeads
+      tags: [leads]
+      summary: List all leads
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Leads list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+    post:
+      operationId: createLead
+      tags: [leads]
+      summary: Create a lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+
+  /leads/pipeline:
+    get:
+      operationId: getLeadPipeline
+      tags: [leads]
+      summary: Lead counts grouped by status (for Kanban / pipeline view)
+      responses:
+        "200":
+          description: Pipeline breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PipelineStage"
+
+  /leads/{id}:
+    get:
+      operationId: getLead
+      tags: [leads]
+      summary: Get lead by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+    patch:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+    delete:
+      operationId: deleteLead
+      tags: [leads]
+      summary: Delete a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  # ── CLIENTS ───────────────────────────────────────────────────────────────
+  /clients:
+    get:
+      operationId: getClients
+      tags: [clients]
+      summary: List all clients
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Clients list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Client"
+    post:
+      operationId: createClient
+      tags: [clients]
+      summary: Create a client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+
+  /clients/{id}:
+    get:
+      operationId: getClient
+      tags: [clients]
+      summary: Get client by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+    patch:
+      operationId: updateClient
+      tags: [clients]
+      summary: Update a client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+    delete:
+      operationId: deleteClient
+      tags: [clients]
+      summary: Delete a client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /clients/{id}/communications:
+    get:
+      operationId: getClientCommunications
+      tags: [clients]
+      summary: Get communication history for a client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Communications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Communication"
+    post:
+      operationId: addClientCommunication
+      tags: [clients]
+      summary: Add a communication entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommunicationInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Communication"
+
+  # ── EMPLOYEES ─────────────────────────────────────────────────────────────
+  /employees:
+    get:
+      operationId: getEmployees
+      tags: [employees]
+      summary: List employees
+      responses:
+        "200":
+          description: Employees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Employee"
+    post:
+      operationId: createEmployee
+      tags: [employees]
+      summary: Create employee profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+
+  /employees/leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [employees]
+      summary: Team leaderboard ranked by deals closed
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /employees/{id}:
+    get:
+      operationId: getEmployee
+      tags: [employees]
+      summary: Get employee by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+    patch:
+      operationId: updateEmployee
+      tags: [employees]
+      summary: Update employee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+
+  # ── TASKS ─────────────────────────────────────────────────────────────────
+  /tasks:
+    get:
+      operationId: getTasks
+      tags: [tasks]
+      summary: List all tasks
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tasks list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  # ── NOTIFICATIONS ─────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: List notifications
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    patch:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: Done
+
+  # ── ANALYTICS ─────────────────────────────────────────────────────────────
+  /analytics/revenue:
+    get:
+      operationId: getRevenueAnalytics
+      tags: [analytics]
+      summary: Monthly revenue analytics
+      responses:
+        "200":
+          description: Revenue analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueAnalytics"
+
+  /analytics/conversions:
+    get:
+      operationId: getConversionAnalytics
+      tags: [analytics]
+      summary: Lead conversion rate analytics
+      responses:
+        "200":
+          description: Conversion data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversionAnalytics"
+
+  /analytics/performance:
+    get:
+      operationId: getPerformanceAnalytics
+      tags: [analytics]
+      summary: Team performance analytics
+      responses:
+        "200":
+          description: Performance analytics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeePerformanceStat"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +662,607 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ── AUTH ──────────────────────────────────────────────────────────────
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    RegisterInput:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [admin, employee]
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, employee]
+        avatar:
+          type: ["string", "null"]
+        department:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    # ── DASHBOARD ─────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      required: [totalLeads, activeClients, monthlyRevenue, teamSize, leadsThisMonth, dealsWon, conversionRate, revenueGrowth]
+      properties:
+        totalLeads:
+          type: integer
+        activeClients:
+          type: integer
+        monthlyRevenue:
+          type: number
+        teamSize:
+          type: integer
+        leadsThisMonth:
+          type: integer
+        dealsWon:
+          type: integer
+        conversionRate:
+          type: number
+        revenueGrowth:
+          type: number
+
+    ActivityItem:
+      type: object
+      required: [id, type, message, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [lead_created, lead_updated, deal_won, deal_lost, client_added, task_completed, note_added]
+        message:
+          type: string
+        userName:
+          type: ["string", "null"]
+        entityId:
+          type: ["string", "null"]
+        entityName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    SalesTrendPoint:
+      type: object
+      required: [month, revenue, leads, deals]
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+        leads:
+          type: integer
+        deals:
+          type: integer
+
+    # ── LEADS ─────────────────────────────────────────────────────────────
+    Lead:
+      type: object
+      required: [id, name, company, email, phone, status, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum: [new, contacted, negotiation, won, lost]
+        value:
+          type: ["number", "null"]
+        source:
+          type: ["string", "null"]
+        assignedTo:
+          type: ["string", "null"]
+        assignedToName:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    LeadInput:
+      type: object
+      required: [name, company, email, phone, status]
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum: [new, contacted, negotiation, won, lost]
+        value:
+          type: number
+        source:
+          type: string
+        assignedTo:
+          type: string
+        notes:
+          type: string
+
+    LeadUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum: [new, contacted, negotiation, won, lost]
+        value:
+          type: number
+        source:
+          type: string
+        assignedTo:
+          type: string
+        notes:
+          type: string
+
+    PipelineStage:
+      type: object
+      required: [status, count, totalValue]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+        totalValue:
+          type: number
+
+    # ── CLIENTS ───────────────────────────────────────────────────────────
+    Client:
+      type: object
+      required: [id, name, company, email, phone, status, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, prospect]
+        industry:
+          type: ["string", "null"]
+        projectStatus:
+          type: ["string", "null"]
+        totalRevenue:
+          type: ["number", "null"]
+        pendingPayment:
+          type: ["number", "null"]
+        address:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ClientInput:
+      type: object
+      required: [name, company, email, phone, status]
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, prospect]
+        industry:
+          type: string
+        projectStatus:
+          type: string
+        totalRevenue:
+          type: number
+        pendingPayment:
+          type: number
+        address:
+          type: string
+        notes:
+          type: string
+
+    ClientUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, prospect]
+        industry:
+          type: string
+        projectStatus:
+          type: string
+        totalRevenue:
+          type: number
+        pendingPayment:
+          type: number
+        address:
+          type: string
+        notes:
+          type: string
+
+    Communication:
+      type: object
+      required: [id, clientId, type, subject, createdAt]
+      properties:
+        id:
+          type: string
+        clientId:
+          type: string
+        type:
+          type: string
+          enum: [email, call, meeting, note]
+        subject:
+          type: string
+        body:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    CommunicationInput:
+      type: object
+      required: [type, subject]
+      properties:
+        type:
+          type: string
+          enum: [email, call, meeting, note]
+        subject:
+          type: string
+        body:
+          type: string
+
+    # ── EMPLOYEES ─────────────────────────────────────────────────────────
+    Employee:
+      type: object
+      required: [id, name, email, role, department, salesTarget, dealsClosed, revenue, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        department:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        salesTarget:
+          type: number
+        dealsClosed:
+          type: integer
+        revenue:
+          type: number
+        targetAchievement:
+          type: number
+        activeLeads:
+          type: integer
+        createdAt:
+          type: string
+
+    EmployeeInput:
+      type: object
+      required: [name, email, role, department, salesTarget]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        department:
+          type: string
+        phone:
+          type: string
+        salesTarget:
+          type: number
+
+    EmployeeUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        department:
+          type: string
+        phone:
+          type: string
+        salesTarget:
+          type: number
+        dealsClosed:
+          type: integer
+        revenue:
+          type: number
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, employeeId, name, dealsClosed, revenue, targetAchievement]
+      properties:
+        rank:
+          type: integer
+        employeeId:
+          type: string
+        name:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        department:
+          type: string
+        dealsClosed:
+          type: integer
+        revenue:
+          type: number
+        targetAchievement:
+          type: number
+
+    # ── TASKS ─────────────────────────────────────────────────────────────
+    Task:
+      type: object
+      required: [id, title, status, priority, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [todo, in_progress, review, done]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        assignedTo:
+          type: ["string", "null"]
+        assignedToName:
+          type: ["string", "null"]
+        dueDate:
+          type: ["string", "null"]
+        relatedLead:
+          type: ["string", "null"]
+        relatedClient:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    TaskInput:
+      type: object
+      required: [title, status, priority]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, review, done]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        assignedTo:
+          type: string
+        dueDate:
+          type: string
+        relatedLead:
+          type: string
+        relatedClient:
+          type: string
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, review, done]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        assignedTo:
+          type: string
+        dueDate:
+          type: string
+        relatedLead:
+          type: string
+        relatedClient:
+          type: string
+
+    # ── NOTIFICATIONS ─────────────────────────────────────────────────────
+    Notification:
+      type: object
+      required: [id, type, message, read, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [info, warning, success, error]
+        message:
+          type: string
+        read:
+          type: boolean
+        link:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    # ── ANALYTICS ─────────────────────────────────────────────────────────
+    RevenueAnalytics:
+      type: object
+      required: [totalRevenue, monthlyData, topClients]
+      properties:
+        totalRevenue:
+          type: number
+        monthlyData:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyRevenue"
+        topClients:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopClient"
+
+    MonthlyRevenue:
+      type: object
+      required: [month, revenue, target]
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+        target:
+          type: number
+
+    TopClient:
+      type: object
+      required: [clientId, name, revenue]
+      properties:
+        clientId:
+          type: string
+        name:
+          type: string
+        revenue:
+          type: number
+
+    ConversionAnalytics:
+      type: object
+      required: [overallRate, monthlyData, bySource]
+      properties:
+        overallRate:
+          type: number
+        monthlyData:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConversionPoint"
+        bySource:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceConversion"
+
+    ConversionPoint:
+      type: object
+      required: [month, leads, converted, rate]
+      properties:
+        month:
+          type: string
+        leads:
+          type: integer
+        converted:
+          type: integer
+        rate:
+          type: number
+
+    SourceConversion:
+      type: object
+      required: [source, leads, converted, rate]
+      properties:
+        source:
+          type: string
+        leads:
+          type: integer
+        converted:
+          type: integer
+        rate:
+          type: number
+
+    EmployeePerformanceStat:
+      type: object
+      required: [employeeId, name, month, leadsHandled, dealsClosed, revenue, targetAchievement]
+      properties:
+        employeeId:
+          type: string
+        name:
+          type: string
+        month:
+          type: string
+        leadsHandled:
+          type: integer
+        dealsClosed:
+          type: integer
+        revenue:
+          type: number
+        targetAchievement:
+          type: number
